@@ -4,7 +4,9 @@
 # hdiff-go
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/aesterial/hdiff-go/patch.svg)](https://pkg.go.dev/github.com/aesterial/hdiff-go/patch)
-[Examples](examples)
+[![Go 1.25+](https://img.shields.io/badge/Go-1.25%2B-007d9c?labelColor=5c5c5c)](go.mod)
+![No cgo required](https://img.shields.io/badge/cgo-free-007d9c?labelColor=5c5c5c)
+[![Examples](https://img.shields.io/badge/Examples-007d9c?logo=github&logoColor=white)](#examples)
 
 </div>
 
@@ -54,7 +56,36 @@ the format from the patch header.
 HDIFF13 and BSDiff don't include a checksum of the reconstructed file.
 If you ship updates, check the result against the hash in your release manifest.
 
-## <img src=".github/assets/directory.svg" width="21" alt=""> Directories in memory
+## Examples
+
+Run these [examples](examples) from the repository root. Each one includes its own data.
+
+| Example | Command |
+| --- | --- |
+| [Apply a patch to a byte slice](examples/buffers/main.go) | `go run ./examples/buffers` |
+| [Compare patch sizes across eight formats](examples/create/main.go) | `go run ./examples/create` |
+| [Build an HDIFF19 patch in memory](examples/create-directory/main.go) | `go run ./examples/create-directory` |
+| [Apply a directory patch and list the files](examples/directory/main.go) | `go run ./examples/directory` |
+| [Create and apply a KrDiff patch](examples/krdiff/main.go) | `go run ./examples/krdiff` |
+
+### Files on disk
+
+Use [`create-files`](examples/create-files/main.go) to make an HDIFFW26 patch,
+then [`files`](examples/files/main.go) to reconstruct the new file from the old one.
+
+```sh
+dir=$(mktemp -d)
+printf 'Release 1\n' > "$dir/old"
+printf 'Release 2\n' > "$dir/new"
+
+go run ./examples/create-files "$dir/old" "$dir/new" "$dir/update.hdiff"
+go run ./examples/files "$dir/old" "$dir/update.hdiff" "$dir/restored"
+cmp "$dir/new" "$dir/restored"
+```
+
+If the files match, `cmp` exits silently.
+
+### <img src=".github/assets/directory.svg" width="21" alt=""> Directories in memory
 
 If your build service keeps releases in object storage, you can pass the
 file contents directly to `CreateDirectory`. There's no need to write either
@@ -96,10 +127,10 @@ for a version that uses HDIFFSF20.
 
 | What you have | Create a patch | Apply a patch |
 | --- | --- | --- |
-| [Byte slices](examples/buffers/main.go) | `Create` | `Apply` |
-| [File paths](examples/create-files/main.go) | `CreateFile` | [`ApplyFile`](examples/files/main.go) |
+| Byte slices | `Create` | `Apply` |
+| File paths | `CreateFile` | `ApplyFile` |
 | Two `io.ReaderAt` inputs and an `io.Writer` | `CreateTo` | `ApplyTo` |
-| [Directories in memory](examples/directory/main.go) | `CreateDirectory` | `ApplyDirectory` |
+| Directories in memory | `CreateDirectory` | `ApplyDirectory` |
 | Directories on disk | `CreateDirectoryFiles` | `ApplyDirectoryFiles` |
 
 For large files, `ApplyTo` writes the result as it goes. Pass the size of each
@@ -181,10 +212,9 @@ These are single-threaded CLI timings on a Ryzen 5 7640HS running Linux
 amd64, Go 1.25.0 and HDiffPatch 5.1.3. They include process startup and file
 I/O. The table shows the median of five measurements of three runs each.
 
-The [benchmark suite](patch/compare_benchmark_test.go) uses `-m` for the
-[nine-format comparison](DOCUMENTATION.md#размер-патчей-и-время-работы),
-including patch application. We ran `-s` separately on the same
-[test inputs](patch/compare_test.go).
+The [benchmark suite](patch/compare_benchmark_test.go) measures patch creation
+and application across nine format and compression combinations. It runs
+`hdiffz` with `-m`. We tested `-s` separately on the same [inputs](patch/compare_test.go).
 
 ## Command line
 
@@ -230,8 +260,6 @@ GOMAXPROCS=1 go test -run '^$' -bench '^BenchmarkHDiffPatch$' -benchtime=3x -cou
 
 For the separate [Xdelta3 tests](patch/vccreate_test.go), set
 `HDIFFPATCH_XDELTA3` to the path of an `xdelta3` build with LZMA, DJW and FGK.
-The [build instructions](DOCUMENTATION.md#сборка-эталонных-утилит) list the
-exact revisions and flags used for the reference tools.
 
 ## Credits
 
