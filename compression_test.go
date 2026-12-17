@@ -8,6 +8,7 @@ import (
 	"os"
 	"testing"
 
+	tinyuzgo "github.com/aesterial/tinyuz-go"
 	"github.com/klauspost/compress/zstd"
 	"github.com/ulikunitz/xz/lzma"
 )
@@ -40,10 +41,14 @@ func TestOpenClipIndependentStored(t *testing.T) {
 
 func TestOpenClipCompression(t *testing.T) {
 	raw := bytes.Repeat([]byte("hello world"), 8000)
-	for _, mode := range []CompressionMode{Zstd, Zlib, Lzma, Lzma2} {
+	for _, mode := range []CompressionMode{Zstd, Zlib, Lzma, Lzma2, TinyUZ} {
 		t.Run(mode.String(), func(t *testing.T) {
 			var encoded bytes.Buffer
 			switch mode {
+			case TinyUZ:
+				if _, err := tinyuzgo.Compress(&encoded, bytes.NewReader(raw), int64(len(raw)), nil); err != nil {
+					t.Fatal(err)
+				}
 			case Zstd:
 				w, err := zstd.NewWriter(&encoded)
 				if err != nil {
@@ -94,6 +99,68 @@ func TestOpenClipCompression(t *testing.T) {
 				t.Fatalf("decoded %d bytes: %v", len(got), err)
 			}
 		})
+	}
+}
+
+func TestTinyUZClipBounds(t *testing.T) {
+	raw := bytes.Repeat([]byte("TinyUZ\n"), 512)
+	var encoded bytes.Buffer
+	writer, err := tinyuzgo.NewWriter(&encoded, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = writer.Write(raw); err != nil {
+		t.Fatal(err)
+	}
+	if err = writer.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	clip_end := encoded.Len()
+	if err = writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	data := encoded.Bytes()
+	for _, tc := range []struct {
+		name string
+		data []byte
+		size int
+		want error
+	}{
+		{"complete", data, len(raw), nil},
+		{"short-header", data[:3], len(raw), io.ErrUnexpectedEOF},
+		{"zero-dict", make([]byte, 4), len(raw), tinyuzgo.DictSizeError},
+		{"missing-end", data[:clip_end], len(raw), io.ErrUnexpectedEOF},
+		{"excess-output", data, len(raw) - 1, ErrInvalidArgument},
+		{"short-output", data, len(raw) + 1, io.ErrUnexpectedEOF},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			clip, err := OpenClip(bytes.NewReader(tc.data), TinyUZ, 0, int64(tc.size), int64(len(tc.data)))
+			if err == nil {
+				defer clip.Close()
+				if dict := clip.(*clipStream).reader.(*tinyuzgo.Stream).Dict.Size; int(dict) > tc.size {
+					t.Fatalf("allocated a %d-byte dictionary for %d output bytes", dict, tc.size)
+				}
+				var got []byte
+				got, err = io.ReadAll(clip)
+				if tc.want == nil && !bytes.Equal(got, raw) {
+					t.Fatalf("unexpected TinyUZ output of %d bytes", len(got))
+				}
+			}
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+	file, err := os.CreateTemp(t.TempDir(), "tinyuz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	if _, err = file.Write(data); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = GetClipStream(file, TinyUZ, 0, int64(len(raw)), int64(clip_end), true); !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("buffered clip without stream end returned %v", err)
 	}
 }
 

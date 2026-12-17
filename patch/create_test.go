@@ -169,6 +169,42 @@ func TestCreateDirectory(t *testing.T) {
 	}
 }
 
+func TestCreateDirectoryTinyUZ(t *testing.T) {
+	old := directoryTestOld()
+	new_dir := directoryTestNew()
+	new_dir["assets/data.txt"] = bytes.Repeat([]byte("TinyUZ directory literal\n"), 256)
+	new_dir["copy.txt"] = old["assets/logo.txt"]
+	for _, format := range []Format{HDIFF13, HDIFFSF20, HDIFFW26} {
+		t.Run(string(format), func(t *testing.T) {
+			diff, err := CreateDirectory(old, new_dir, CreateOptions{
+				Format:      format,
+				Compression: hdiffgo.TinyUZ,
+				Checksum:    hdiffgo.CheckFadler64,
+				WindowSize:  1024,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			info, err := hdiffgo.ParseHeaderInfo(bytes.NewReader(diff), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			ref := info.Reference
+			if !bytes.HasPrefix(diff, []byte("HDIFF19&tuz&fadler64\x00")) || ref == nil || ref.Compression != hdiffgo.TinyUZ || ref.HeadDataCompressedSize <= 0 {
+				t.Fatalf("unexpected TinyUZ directory header: %+v", ref)
+			}
+			if info.HeaderMagic != string(format) || info.Compression != hdiffgo.TinyUZ || info.CompressedCount != 1 {
+				t.Fatalf("unexpected TinyUZ payload: %+v", info)
+			}
+			got, err := ApplyDirectory(old, diff)
+			if err != nil {
+				t.Fatal(err)
+			}
+			assertDirectoryEqual(t, got, new_dir)
+		})
+	}
+}
+
 func TestCreateDirectoryFiles(t *testing.T) {
 	root := t.TempDir()
 	old_path := filepath.Join(root, "old")

@@ -65,6 +65,7 @@ func referenceFormats() []referenceFormat {
 		{hdiffgo.Lzma2, "lzma2-6-1m"},
 		{hdiffgo.Lz4, "lz4"},
 		{hdiffgo.Brotli, "brotli-5"},
+		{hdiffgo.TinyUZ, "tuz-1m"},
 	} {
 		for _, format := range []Format{HDIFF13, HDIFFSF20, HDIFFW26} {
 			mode := cmp.Or(codec.mode.String(), "none")
@@ -159,7 +160,7 @@ func TestHDiffPatchFiles(t *testing.T) {
 	}
 	for _, format := range referenceFormats() {
 		mode := format.options.Compression
-		if (mode == hdiffgo.Lz4 || mode == hdiffgo.Brotli) && !bytes.Contains(help, []byte("-c-"+mode.String())) {
+		if (mode == hdiffgo.Lz4 || mode == hdiffgo.Brotli || mode == hdiffgo.TinyUZ) && !bytes.Contains(help, []byte("-c-"+mode.String())) {
 			t.Run(format.name, func(t *testing.T) {
 				t.Skipf("hdiffz built without %s", mode)
 			})

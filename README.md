@@ -164,7 +164,9 @@ as the third argument to `patch.Create`.
 Passing `patch.CreateOptions{}` replaces the defaults. For HDIFF13, that
 turns compression off. To keep Zstandard, import the [root package](compression.go)
 as `hdiffgo` and set `Compression: hdiffgo.Zstd`. Other HDiffPatch codecs
-include zlib, Bzip2, LZMA, LZMA2, LZ4 and Brotli.
+include zlib, Bzip2, LZMA, LZMA2, LZ4, Brotli and [TinyUZ](https://github.com/Aesterial/tinyuz-go).
+For TinyUZ, use `Compression: hdiffgo.TinyUZ` or `-compression tuz` in the CLI.
+The CLI also accepts `tinyuz` and writes `tuz` in the patch header.
 
 The [format examples](examples/create/main.go) show the options for each file
 format. For [KrDiff](examples/krdiff/main.go), call `ApplyKrDirectory` or

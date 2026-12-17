@@ -27,6 +27,8 @@ func TestCreate(t *testing.T) {
 		info  string
 	}{
 		{nil, "format=HDIFF13"},
+		{[]string{"-compression", "tuz"}, "compression=tuz"},
+		{[]string{"-compression", "tinyuz"}, "compression=tuz"},
 		{[]string{"-format", "hdiffsf20", "-compression", "bz2"}, "compression=bz2"},
 		{[]string{"-format", "HDIFFW26", "-window", "128"}, "checksum=fadler64"},
 		{[]string{"-format", "BSDIFF40"}, "format=BSDIFF40"},

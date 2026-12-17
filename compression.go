@@ -13,6 +13,7 @@ import (
 	"os"
 	"strings"
 
+	tinyuzgo "github.com/aesterial/tinyuz-go"
 	"github.com/andybalholm/brotli"
 	"github.com/klauspost/compress/zstd"
 	"github.com/ulikunitz/xz/lzma"
@@ -29,6 +30,7 @@ const (
 	Lzma2
 	Lz4
 	Brotli
+	TinyUZ
 	CompressionUnsupported
 )
 
@@ -50,6 +52,8 @@ func ParseCompression(str string) CompressionMode {
 		return Lz4
 	case "brotli":
 		return Brotli
+	case "tuz", "tinyuz":
+		return TinyUZ
 	default:
 		return CompressionUnsupported
 	}
@@ -73,6 +77,8 @@ func (c CompressionMode) String() string {
 		return "lzma"
 	case Lzma2:
 		return "lzma2"
+	case TinyUZ:
+		return "tuz"
 	default:
 		return "unsupported"
 	}
@@ -126,7 +132,7 @@ func (r *clipStream) finish() error {
 		var extra [1]byte
 		n, err := io.ReadFull(r.reader, extra[:])
 		if n != 0 {
-			err = fmt.Errorf("bzip2 output exceeds declared size: %w", ErrInvalidArgument)
+			err = fmt.Errorf("decompressed output exceeds declared size: %w", ErrInvalidArgument)
 		}
 		r.final = err
 	}
@@ -217,6 +223,19 @@ func (c CompressionMode) decoder(reader io.Reader, raw_size int64) (io.ReadClose
 			return nil, err
 		}
 		result.reader = decoder
+	case TinyUZ:
+		const cache_size = 32 << 10
+		dict_size, err := tinyuzgo.ReadDictSize(reader)
+		if err != nil {
+			return nil, err
+		}
+		dict_size = uint32(min(int64(dict_size), max(raw_size, 1)))
+		decoder := &tinyuzgo.Stream{}
+		if status := decoder.Open(reader, make([]byte, dict_size+cache_size), dict_size, cache_size); status != tinyuzgo.OkResult {
+			return nil, status
+		}
+		result.reader = decoder
+		result.strict = true
 	default:
 		return nil, fmt.Errorf("compression mode %d: %w", c, ErrUnsupported)
 	}
@@ -242,6 +261,9 @@ func OpenClip(diff io.ReaderAt, mode CompressionMode, offset int64, raw_size int
 	if mode == NoComp {
 		return nil, fmt.Errorf("compressed clip has no compression plugin: %w", ErrInvalidArgument)
 	}
+	if mode == TinyUZ {
+		return mode.decoder(section, raw_size)
+	}
 	buffer_size := int(max(int64(4*1024), min(compressed_size, int64(256*1024))))
 	return mode.decoder(bufio.NewReaderSize(section, buffer_size), raw_size)
 }
@@ -263,7 +285,7 @@ func GetClipStream(file *os.File, mode CompressionMode, start int64, length int6
 	if _, err := io.ReadFull(reader, buffer); err != nil {
 		return nil, 0, err
 	}
-	if mode == Bz2 && compression_length > 0 {
+	if compression_length > 0 {
 		var extra [1]byte
 		if _, err := reader.Read(extra[:]); err != io.EOF {
 			return nil, 0, err

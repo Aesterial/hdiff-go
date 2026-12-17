@@ -13,6 +13,7 @@ import (
 
 func TestHDiffPatchDirectories(t *testing.T) {
 	hdiffz, hpatchz := referenceTools(t)
+	help := runReference(t, hdiffz, "-h")
 	data := createTestData(32768)
 	changed := append([]byte("new prefix"), data[8192:]...)
 	changed = append(changed, data[:8192]...)
@@ -50,10 +51,16 @@ func TestHDiffPatchDirectories(t *testing.T) {
 		{HDIFF13, hdiffgo.Zstd, []string{"-c-zstd"}},
 		{HDIFFSF20, hdiffgo.Zstd, []string{"-c-zstd", "-SD-4k"}},
 		{HDIFFW26, hdiffgo.Zstd, []string{"-c-zstd", "-WD-4k"}},
+		{HDIFF13, hdiffgo.TinyUZ, []string{"-c-tuz-4k"}},
+		{HDIFFSF20, hdiffgo.TinyUZ, []string{"-c-tuz-4k", "-SD-4k"}},
+		{HDIFFW26, hdiffgo.TinyUZ, []string{"-c-tuz-4k", "-WD-4k"}},
 		{HDIFF13, hdiffgo.NoComp, []string{"-c-no"}},
 	} {
 		name := cmp.Or(tc.compression.String(), "none")
 		t.Run(string(tc.format)+"/"+name, func(t *testing.T) {
+			if tc.compression == hdiffgo.TinyUZ && !bytes.Contains(help, []byte("-c-tuz")) {
+				t.Skip("hdiffz built without tuz")
+			}
 			for _, source := range []string{"hdiffz", "go"} {
 				t.Run(source, func(t *testing.T) {
 					root := t.TempDir()

@@ -21,7 +21,7 @@ func run(args []string, out io.Writer, stderr io.Writer) error {
 	create_kr := flags.Bool("create-kr", false, "create a Kuro directory patch (old new diff)")
 	create := flags.Bool("create", false, "create a file or directory patch (old new diff)")
 	format := flags.String("format", "", "HDIFF13, HDIFFSF20, HDIFFW26, HDIFF19, KrDiff, BSDIFF40, ENDSLEY/BSDIFF43, VCDIFF, Xdelta3 or Open-VCDIFF")
-	compression := flags.String("compression", "", "HDiff compression (none, zstd, zlib, bz2, lzma, lzma2, lz4, brotli)")
+	compression := flags.String("compression", "", "HDiff compression (none, zstd, zlib, bz2, lzma, lzma2, lz4, brotli, tuz)")
 	checksum := flags.String("checksum", "", "checksum for HDIFF19, HDIFFW26 or Open-VCDIFF")
 	window_size := flags.Int("window", 0, "window or step size in bytes")
 	interleaved := flags.Bool("interleaved", false, "interleave Open-VCDIFF sections")

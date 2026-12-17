@@ -7,6 +7,7 @@ import (
 	"io"
 
 	hdiffgo "github.com/aesterial/hdiff-go"
+	tinyuzgo "github.com/aesterial/tinyuz-go"
 	"github.com/andybalholm/brotli"
 	"github.com/dsnet/compress/bzip2"
 	"github.com/klauspost/compress/zstd"
@@ -57,6 +58,8 @@ func compressSection(data []byte, mode hdiffgo.CompressionMode) ([]byte, error) 
 			encoded = append(encoded, block[:n]...)
 		}
 		return encoded, nil
+	case hdiffgo.TinyUZ:
+		writer, err = tinyuzgo.NewWriter(&out, nil)
 	default:
 		return nil, hdiffgo.ErrUnsupported
 	}

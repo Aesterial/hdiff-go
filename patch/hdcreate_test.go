@@ -60,6 +60,40 @@ func TestCreateHDiffRoundTrip(t *testing.T) {
 	}
 }
 
+func TestCreateHDiffTinyUZ(t *testing.T) {
+	for _, format := range []Format{HDIFF13, HDIFFSF20, HDIFFW26} {
+		for _, tc := range []struct {
+			name       string
+			data       []byte
+			compressed int64
+		}{
+			{"compressed", bytes.Repeat([]byte("TinyUZ literal data\n"), 512), 1},
+			{"stored", createTestData(1024), 0},
+		} {
+			t.Run(string(format)+"/"+tc.name, func(t *testing.T) {
+				diff, err := Create(nil, tc.data, CreateOptions{Format: format, Compression: hdiffgo.TinyUZ, WindowSize: 1024})
+				if err != nil {
+					t.Fatal(err)
+				}
+				info, err := hdiffgo.ParseHeaderInfo(bytes.NewReader(diff), "")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if info.HeaderMagic != string(format) || info.Compression != hdiffgo.TinyUZ || info.CompressedCount != tc.compressed {
+					t.Fatalf("unexpected TinyUZ header: %+v", info)
+				}
+				if tc.compressed > 0 && len(diff) >= len(tc.data) {
+					t.Fatalf("compressed patch grew to %d bytes for %d literal bytes", len(diff), len(tc.data))
+				}
+				got, err := Apply(nil, diff)
+				if err != nil || !bytes.Equal(got, tc.data) {
+					t.Fatalf("TinyUZ round trip failed: %v", err)
+				}
+			})
+		}
+	}
+}
+
 func TestCreateHDiffBounds(t *testing.T) {
 	old := createTestData(128 << 10)
 	var new_data []byte

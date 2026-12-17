@@ -40,7 +40,7 @@ func editInputs() ([]byte, []byte) {
 
 func TestOfficialEditPatches(t *testing.T) {
 	old, want := editInputs()
-	for _, format := range []string{"H13", "SF20", "W26"} {
+	for _, format := range []string{"H13", "SF20", "W26", "H13_tuz", "SF20_tuz", "W26_tuz"} {
 		t.Run(format, func(t *testing.T) {
 			diff := readFixture(t, "edits_"+format+".hdiff")
 			for _, threads := range []uint{1, 4} {
@@ -286,7 +286,7 @@ func (w failureWriter) Write([]byte) (int, error) {
 
 func TestApplyErrorsAndAsyncCleanup(t *testing.T) {
 	old, _ := editInputs()
-	for _, format := range []string{"H13", "SF20", "W26"} {
+	for _, format := range []string{"H13", "SF20", "W26", "H13_tuz", "SF20_tuz", "W26_tuz"} {
 		diff := readFixture(t, "edits_"+format+".hdiff")
 		sentinel := errors.New("write failed")
 		options := routines.Options{Threads: 4, Budget: 2 << 20}
