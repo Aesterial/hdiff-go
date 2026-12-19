@@ -1,5 +1,7 @@
 github.com/aesterial/tinyuz-go v1.0.0 h1:PxXegM33C9OHjqXc3y0DVikO77iJpgPq0j0wTB1qhlI=
 github.com/aesterial/tinyuz-go v1.0.0/go.mod h1:8jLPOJSEzF5rNqrT7W/+1mr/KIy1mNf9nzWYxNX19xU=
+github.com/aesterial/vcdiff-go v0.5.0 h1:5wq1geYISQmeyksfWNu3iqPU9vKka6/6VN1RTXWdj34=
+github.com/aesterial/vcdiff-go v0.5.0/go.mod h1:dsHDpZ3FJ+9QUyraHa6WRfrS8/UFsbwoyBx/YvppeLg=
 github.com/andybalholm/brotli v1.3.0 h1:IdkhjSe/+34U+fP7FSR2Q6Poj1hnHUa2GoWmzXJd6qY=
 github.com/andybalholm/brotli v1.3.0/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
 github.com/dsnet/compress v0.0.1 h1:PlZu0n3Tuv04TzpfPbrnI0HW/YwodEXDS+oPKahKF0Q=

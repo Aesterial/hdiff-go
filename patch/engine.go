@@ -12,6 +12,7 @@ import (
 	hdiffgo "github.com/aesterial/hdiff-go"
 	"github.com/aesterial/hdiff-go/binary"
 	"github.com/aesterial/hdiff-go/routines"
+	vcdiffgo "github.com/aesterial/vcdiff-go"
 )
 
 const ioBufferSize = 256 * 1024
@@ -572,7 +573,8 @@ func ApplyPayload(diff io.ReaderAt, info *hdiffgo.HeaderInfo, old io.ReaderAt, o
 	case "BSDIFF40", "ENDSLEY/BSDIFF43":
 		err = applyBSDiff(diff, info, old, sink, options)
 	case "VCDIFF":
-		return applyVCDiff(diff, info, old, out)
+		return vcdiffgo.ApplyTo(old, info.OldSize, diff, info.NewSize-info.OldSize, out)
+		// return applyVCDiff(diff, info, old, out)
 	default:
 		return fmt.Errorf("unsupported payload %q: %w", info.HeaderMagic, hdiffgo.ErrInvalidArgument)
 	}

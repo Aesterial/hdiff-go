@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	hdiffgo "github.com/aesterial/hdiff-go"
+	vcdiffgo "github.com/aesterial/vcdiff-go"
 )
 
 type Format string
@@ -97,7 +98,29 @@ func Create(old []byte, new_data []byte, options ...CreateOptions) ([]byte, erro
 	case BSDIFF40, BSDIFF43:
 		return createBSDiff(old, new_data, settings)
 	case VCDIFF, Xdelta3, OpenVCDIFF:
-		return createVCDiff(old, new_data, settings)
+		opts := vcdiffgo.CreateOptions{
+			Format:      vcdiffgo.VCDIFF,
+			WindowSize:  settings.WindowSize,
+			Checksum:    settings.Checksum != hdiffgo.CheckNone,
+			Interleaved: settings.Interleaved,
+			AppHeader:   settings.AppHeader,
+			Secondary:   vcdiffgo.SecondaryNone,
+		}
+		switch settings.Format {
+		case Xdelta3:
+			opts.Format = vcdiffgo.Xdelta3
+		case OpenVCDIFF:
+			opts.Format = vcdiffgo.OpenVCDIFF
+		}
+		switch strings.ToLower(strings.TrimSpace(settings.Secondary)) {
+		case "lzma":
+			opts.Secondary = vcdiffgo.SecondaryLZMA
+		case "fgk":
+			opts.Secondary = vcdiffgo.SecondaryFGK
+		case "djw":
+			opts.Secondary = vcdiffgo.SecondaryDJW
+		}
+		return vcdiffgo.Create(old, new_data, opts)
 	default:
 		return createHDiff(old, new_data, settings)
 	}

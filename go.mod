@@ -4,6 +4,7 @@ go 1.25.0
 
 require (
 	github.com/aesterial/tinyuz-go v1.0.0
+	github.com/aesterial/vcdiff-go v0.5.0
 	github.com/andybalholm/brotli v1.3.0
 	github.com/dsnet/compress v0.0.1
 	github.com/klauspost/compress v1.20.5

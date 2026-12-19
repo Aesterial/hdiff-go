@@ -182,39 +182,3 @@ func TestXdelta3External(t *testing.T) {
 		})
 	}
 }
-
-func TestEncodeVCDiffCombinedInstructions(t *testing.T) {
-	old := []byte("0123456789abcdefgh")
-	new_data := []byte("x0123y0123")
-	operations := []vcdiffOperation{
-		{kind: 1, position: 0, length: 1},
-		{kind: 3, source: true, position: 1, length: 4, address: 0},
-		{kind: 1, position: 5, length: 1},
-		{kind: 3, source: true, position: 6, length: 4, address: 0},
-	}
-	for _, interleaved := range []bool{false, true} {
-		sections, source_position, source_size, err := encodeVCDiffWindow(new_data, operations, 0, interleaved)
-		if err != nil || source_position != 0 || source_size != 4 {
-			t.Fatalf("invalid encoding: %d %d %v", source_position, source_size, err)
-		}
-		version := byte(0)
-		if interleaved {
-			version = 'S'
-		}
-		body := appendPackedUint(nil, uint64(len(new_data)))
-		body = append(body, 0)
-		for _, section := range sections {
-			body = appendPackedUint(body, uint64(len(section)))
-		}
-		for _, section := range sections {
-			body = append(body, section...)
-		}
-		diff := []byte{0xd6, 0xc3, 0xc4, version, 0, 1, 4, 0}
-		diff = appendPackedUint(diff, uint64(len(body)))
-		diff = append(diff, body...)
-		got, err := Apply(old, diff)
-		if err != nil || !bytes.Equal(got, new_data) {
-			t.Fatalf("combined instructions: %v", err)
-		}
-	}
-}

@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 
 	packed "github.com/aesterial/hdiff-go/binary"
-	"github.com/aesterial/hdiff-go/internal/vcdiff"
+	vcdiffgo "github.com/aesterial/vcdiff-go"
 )
 
 type Header struct{}
@@ -195,11 +195,11 @@ func ParseHeaderInfo(reader io.ReadSeeker, diff_path string) (*HeaderInfo, error
 	var magic [8]byte
 	n, err := io.ReadFull(reader, magic[:])
 	if n >= 3 && magic[0] == 0xd6 && magic[1] == 0xc3 && magic[2] == 0xc4 {
-		meta, err := vcdiff.Inspect(reader, length)
-		if errors.Is(err, vcdiff.ErrUnsupported) {
+		meta, err := vcdiffgo.Inspect(reader, length)
+		if errors.Is(err, vcdiffgo.ErrUnsupported) {
 			return nil, fmt.Errorf("%w: %w", err, ErrUnsupported)
 		}
-		if errors.Is(err, vcdiff.ErrInvalid) {
+		if errors.Is(err, vcdiffgo.ErrInvalidData) {
 			return nil, fmt.Errorf("%w: %w", err, ErrInvalidArgument)
 		}
 		if err != nil {
