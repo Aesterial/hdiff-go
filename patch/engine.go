@@ -573,8 +573,11 @@ func ApplyPayload(diff io.ReaderAt, info *hdiffgo.HeaderInfo, old io.ReaderAt, o
 	case "BSDIFF40", "ENDSLEY/BSDIFF43":
 		err = applyBSDiff(diff, info, old, sink, options)
 	case "VCDIFF":
-		return vcdiffgo.ApplyTo(old, info.OldSize, diff, info.NewSize-info.OldSize, out)
-		// return applyVCDiff(diff, info, old, out)
+		err := vcdiffgo.ApplyTo(old, info.OldSize, diff, info.VCDiff.PatchSize, out)
+		if errors.Is(err, vcdiffgo.ErrInvalidData) {
+			return fmt.Errorf("%w: %w", hdiffgo.ErrInvalidArgument, err)
+		}
+		return err
 	default:
 		return fmt.Errorf("unsupported payload %q: %w", info.HeaderMagic, hdiffgo.ErrInvalidArgument)
 	}

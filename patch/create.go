@@ -104,7 +104,6 @@ func Create(old []byte, new_data []byte, options ...CreateOptions) ([]byte, erro
 			Checksum:    settings.Checksum != hdiffgo.CheckNone,
 			Interleaved: settings.Interleaved,
 			AppHeader:   settings.AppHeader,
-			Secondary:   vcdiffgo.SecondaryNone,
 		}
 		switch settings.Format {
 		case Xdelta3:
@@ -119,6 +118,10 @@ func Create(old []byte, new_data []byte, options ...CreateOptions) ([]byte, erro
 			opts.Secondary = vcdiffgo.SecondaryFGK
 		case "djw":
 			opts.Secondary = vcdiffgo.SecondaryDJW
+		case "", "none":
+			opts.Secondary = vcdiffgo.SecondaryNone
+		default:
+			return nil, hdiffgo.ErrInvalidArgument
 		}
 		return vcdiffgo.Create(old, new_data, opts)
 	default:
